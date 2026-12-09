@@ -259,12 +259,12 @@ class ReservationCancellationIT extends ApiIntegrationTest {
   }
 
   @Test
-  void cancellationRouteRemainsDenied() throws Exception {
+  void cancellationRouteRequiresAnIdempotencyKey() throws Exception {
     var held = hold();
     assertThat(
             call("POST", "/api/v1/reservations/" + held.id() + "/cancel", "customer1", null)
                 .statusCode())
-        .isEqualTo(403);
+        .isEqualTo(400);
     assertThat(reservations.findById(held.id()).orElseThrow().getStatus())
         .isEqualTo(ReservationStatus.HELD);
   }

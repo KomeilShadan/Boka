@@ -37,6 +37,18 @@ class NoDemoProfileIT extends ApiIntegrationTest {
         username,
         encoder.encode(password));
     try {
+      assertThat(
+              call(
+                      "POST",
+                      "/api/v1/reservations/" + UUID.randomUUID() + "/cancel",
+                      username,
+                      null,
+                      "Idempotency-Key",
+                      "profile")
+                  .statusCode())
+          .isEqualTo(403);
+      assertThat(get(port, "/v3/api-docs").statusCode()).isEqualTo(401);
+      assertThat(get(port, "/v3/api-docs", username, password).statusCode()).isEqualTo(403);
       assertThat(get(port, "/api/v1/me/reservations", username, password).statusCode())
           .isEqualTo(403);
       assertThat(get(port, "/api/v1/status", username, password).statusCode()).isEqualTo(200);

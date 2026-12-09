@@ -265,7 +265,7 @@ class ReservationCreationIT extends ApiIntegrationTest {
     var slot = slot();
     var results =
         race(List.of(slot.getId(), slot.getId(), slot.getId()), List.of("same", "same", "same"));
-    assertThat(results).allMatch(result -> result instanceof ReservationCreationResult);
+    assertThat(results).allMatch(result -> result instanceof ReservationMutationResult);
     assertThat(new HashSet<>(results)).hasSize(1);
     assertThat(requests.count()).isEqualTo(1);
     assertThat(reservations.count()).isEqualTo(1);
@@ -274,7 +274,7 @@ class ReservationCreationIT extends ApiIntegrationTest {
   @Test
   void concurrentDifferentPayloadsForTheSameKeyProduceOneSuccessAndOneConflict() throws Exception {
     var results = race(List.of(slot().getId(), slot().getId()), List.of("same", "same"));
-    assertThat(results.stream().filter(ReservationCreationResult.class::isInstance)).hasSize(1);
+    assertThat(results.stream().filter(ReservationMutationResult.class::isInstance)).hasSize(1);
     assertThat(results.stream().filter(ReservationConflictException.class::isInstance)).hasSize(1);
     assertThat(requests.count()).isEqualTo(1);
     assertThat(reservations.count()).isEqualTo(1);
@@ -284,7 +284,7 @@ class ReservationCreationIT extends ApiIntegrationTest {
   void differentKeysForTheSameSlotStillProduceOnlyOneLiveHold() throws Exception {
     var slot = slot();
     var results = race(List.of(slot.getId(), slot.getId()), List.of("a", "b"));
-    assertThat(results.stream().filter(ReservationCreationResult.class::isInstance)).hasSize(1);
+    assertThat(results.stream().filter(ReservationMutationResult.class::isInstance)).hasSize(1);
     assertThat(results.stream().filter(ReservationConflictException.class::isInstance)).hasSize(1);
     assertThat(requests.count()).isEqualTo(1);
     assertThat(reservations.count()).isEqualTo(1);
@@ -293,7 +293,7 @@ class ReservationCreationIT extends ApiIntegrationTest {
   @Test
   void differentKeysAndSlotsSucceedIndependently() throws Exception {
     var results = race(List.of(slot().getId(), slot().getId()), List.of("a", "b"));
-    assertThat(results).allMatch(result -> result instanceof ReservationCreationResult);
+    assertThat(results).allMatch(result -> result instanceof ReservationMutationResult);
     assertThat(requests.count()).isEqualTo(2);
     assertThat(reservations.count()).isEqualTo(2);
   }
@@ -427,7 +427,7 @@ class ReservationCreationIT extends ApiIntegrationTest {
         new AppointmentSlot(provider, now.plusSeconds(3600), now.plusSeconds(5400), now));
   }
 
-  private ReservationCreationResult create(UUID slotId, String key, String username) {
+  private ReservationMutationResult create(UUID slotId, String key, String username) {
     return asActor(username, "CUSTOMER", () -> creations.create(slotId, key, username));
   }
 

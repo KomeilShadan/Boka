@@ -48,7 +48,15 @@ public class SecurityConfig {
                   .requestMatchers(HttpMethod.GET, "/api/v1/providers/{providerId}/slots")
                   .authenticated();
               if (environment.matchesProfiles("local", "demo")) {
-                auth.requestMatchers(HttpMethod.POST, "/api/v1/reservations")
+                auth.requestMatchers(
+                        HttpMethod.GET,
+                        "/v3/api-docs",
+                        "/v3/api-docs/**",
+                        "/swagger-ui.html",
+                        "/swagger-ui/**")
+                    .permitAll();
+                auth.requestMatchers(
+                        HttpMethod.POST, "/api/v1/reservations", "/api/v1/reservations/{id}/cancel")
                     .hasRole("CUSTOMER")
                     .requestMatchers(
                         HttpMethod.GET, "/api/v1/reservations/{id}", "/api/v1/me/reservations")

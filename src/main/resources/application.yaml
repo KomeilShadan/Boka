@@ -42,3 +42,9 @@ boka:
     expiry:
       enabled: true
       delay: PT30S
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

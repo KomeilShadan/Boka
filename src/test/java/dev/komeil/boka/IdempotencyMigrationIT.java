@@ -55,6 +55,22 @@ class IdempotencyMigrationIT {
             .load();
     assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
     assertThat(flyway.migrate().migrationsExecuted).isZero();
+    try (var connection =
+            DriverManager.getConnection(
+                postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        var statement =
+            connection.prepareStatement(
+                """
+            INSERT INTO idempotency_records
+              (id, actor_id, operation, request_key, request_hash, reservation_id, response_status, response_body)
+            VALUES (?, ?, 'reservation.create.v1', 'preserved', ?, ?, 201, '{"status":"HELD"}')
+            """)) {
+      statement.setObject(1, UUID.randomUUID());
+      statement.setObject(2, id);
+      statement.setString(3, "a".repeat(64));
+      statement.setObject(4, id);
+      statement.executeUpdate();
+    }
     var expiryUpgrade =
         Flyway.configure()
             .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
@@ -69,6 +85,13 @@ class IdempotencyMigrationIT {
             .load();
     assertThat(historyUpgrade.migrate().migrationsExecuted).isEqualTo(1);
     assertThat(historyUpgrade.migrate().migrationsExecuted).isZero();
+    var cancellationUpgrade =
+        Flyway.configure()
+            .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
+            .target("8")
+            .load();
+    assertThat(cancellationUpgrade.migrate().migrationsExecuted).isEqualTo(1);
+    assertThat(cancellationUpgrade.migrate().migrationsExecuted).isZero();
     try (var connection =
             DriverManager.getConnection(
                 postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
@@ -81,7 +104,7 @@ class IdempotencyMigrationIT {
       }
       try (var result = statement.executeQuery("SELECT count(*) FROM idempotency_records")) {
         result.next();
-        assertThat(result.getInt(1)).isZero();
+        assertThat(result.getInt(1)).isEqualTo(1);
       }
       try (var result =
           statement.executeQuery("SELECT to_regclass('reservations_held_expiry_idx')")) {

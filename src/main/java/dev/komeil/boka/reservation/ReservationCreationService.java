@@ -37,7 +37,7 @@ public class ReservationCreationService {
 
   @PreAuthorize("hasRole('CUSTOMER') and #customerUsername == authentication.name")
   @Transactional(timeout = 10)
-  public ReservationCreationResult create(UUID slotId, String key, String customerUsername) {
+  public ReservationMutationResult create(UUID slotId, String key, String customerUsername) {
     var customer =
         users
             .findByUsername(customerUsername)

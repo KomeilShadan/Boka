@@ -40,17 +40,21 @@ public class IdempotencyRecord {
   }
 
   void complete(UUID reservationId, String body) {
+    complete(reservationId, 201, body);
+  }
+
+  void complete(UUID reservationId, int statusCode, String body) {
     if (responseBody != null)
-      throw new IllegalStateException("Creation result is already recorded");
+      throw new IllegalStateException("Mutation result is already recorded");
     this.reservationId = reservationId;
-    this.responseStatus = 201;
+    this.responseStatus = statusCode;
     this.responseBody = body;
   }
 
-  ReservationCreationResult result() {
+  ReservationMutationResult result() {
     if (responseStatus == null || responseBody == null) {
-      throw new IllegalStateException("Creation result is incomplete");
+      throw new IllegalStateException("Mutation result is incomplete");
     }
-    return new ReservationCreationResult(responseStatus, responseBody);
+    return new ReservationMutationResult(responseStatus, responseBody);
   }
 }

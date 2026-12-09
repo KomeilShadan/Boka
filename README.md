@@ -181,7 +181,7 @@ ReservationCancellationService cancels an owned live hold or confirmed reservati
 
 Cancellation and confirmation use the same owner lookup and PostgreSQL slot lock. The service checks current state and database time after locking. The CANCELLED transition releases the slot on commit. A rollback restores the previous state.
 
-Run `make verify` for cancellation rules, ownership, rollback and lock races. Run `make up` for the local API. The cancellation route remains pending.
+Run `make verify` for cancellation rules, ownership, rollback and lock races. Run `make up` for the local API.
 
 ## Bounded hold expiry (Milestone 4, slice 4.3)
 
@@ -248,3 +248,25 @@ curl -si --user "customer1:$DEMO_CUSTOMER1_PASSWORD" \
 ```
 
 Each response uses one database snapshot for content and count. New bookings can shift results between page requests. An overdue hold can still show HELD until cleanup commits EXPIRED. Invalid page parameters return 400, missing credentials return 401, and insufficient role or profile returns 403.
+
+## Cancel a reservation
+
+Use the reservation ID returned by hold creation. The owner can cancel a live hold or confirmed reservation before its slot starts.
+
+```sh
+curl -si -X POST --user "customer1:$DEMO_CUSTOMER1_PASSWORD" \
+  -H 'Idempotency-Key: cancel-001' \
+  "http://localhost:${APP_PORT:-8080}/api/v1/reservations/$reservation_id/cancel"
+```
+
+The response is 200 with the cancelled reservation. Repeat the key and reservation to replay that JSON. Another key also preserves the cancellation timestamp. Reusing the cancellation key for another owned reservation returns 409. Creation and cancellation keys have separate operation scopes.
+
+Missing or malformed keys return 400. Missing credentials return 401. Wrong roles return 403. Foreign and missing reservations return 404. Overdue holds and invalid transitions return 409. If storage fails, the transaction rolls back the cancellation and key claim.
+
+## Swagger UI and OpenAPI
+
+Run `make up`, then open `http://localhost:8080/swagger-ui/index.html`. Use your configured APP_PORT when it differs. The JSON document is at `/v3/api-docs`. Documentation is enabled in the local and demo profiles.
+
+Select **Authorize** and enter the admin credentials from your ignored `.env`. Create a provider and slot with **Try it out**. Replace the example IDs with the returned IDs. Authorize as a customer to create, read, list and cancel reservations. Use a new key for each new request target.
+
+Request schemas include example provider names, timestamps and IDs. Responses describe success and Problem Details errors. The integration suite fetches Swagger assets and executes the documented provider-to-cancellation flow.
