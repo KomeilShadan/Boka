@@ -2,6 +2,9 @@ spring:
   profiles:
     group:
       local: demo
+  jackson:
+    deserialization:
+      accept-float-as-int: false
   application:
     name: boka
   datasource:

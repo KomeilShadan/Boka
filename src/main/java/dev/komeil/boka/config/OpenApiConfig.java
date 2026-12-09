@@ -54,6 +54,37 @@ class OpenApiConfig {
                         .forEach(
                             (method, operation) -> {
                               operation.setSummary(method + " " + path);
+                              if (path.endsWith("/webhooks/stripe")) {
+                                operation.setSecurity(java.util.List.of());
+                                operation.setDescription(
+                                    "Sign the unmodified JSON body with the configured webhook secret. The local provider stub generates valid events.");
+                                operation.addParametersItem(
+                                    new Parameter()
+                                        .in("header")
+                                        .name("Stripe-Signature")
+                                        .required(true)
+                                        .schema(new Schema<>().type("string"))
+                                        .example("t=<Unix seconds>,v1=<HMAC-SHA256>"));
+                                operation.setRequestBody(
+                                    new io.swagger.v3.oas.models.parameters.RequestBody()
+                                        .required(true)
+                                        .content(
+                                            new Content()
+                                                .addMediaType(
+                                                    "application/json",
+                                                    new MediaType()
+                                                        .schema(new Schema<>().type("object"))
+                                                        .example(
+                                                            Map.of(
+                                                                "id",
+                                                                "evt_example",
+                                                                "type",
+                                                                "checkout.session.completed",
+                                                                "livemode",
+                                                                false,
+                                                                "api_version",
+                                                                "2026-11-18.endive")))));
+                              }
                               for (String code :
                                   new String[] {
                                     "400", "401", "403", "404", "409", "429", "500", "503"
@@ -101,7 +132,9 @@ class OpenApiConfig {
                                                                     .$ref(
                                                                         "#/components/schemas/ApiProblem")))));
                               }
-                              if (path.equals("/api/v1/reservations") || path.endsWith("/cancel")) {
+                              if (path.equals("/api/v1/reservations")
+                                  || path.endsWith("/cancel")
+                                  || path.endsWith("/checkout")) {
                                 operation.addParametersItem(
                                     new Parameter()
                                         .in("header")
