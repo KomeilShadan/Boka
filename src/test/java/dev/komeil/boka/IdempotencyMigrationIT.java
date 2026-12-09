@@ -16,7 +16,7 @@ class IdempotencyMigrationIT {
   static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.6-bookworm");
 
   @Test
-  void addsV5AndV6ToAnExistingV4BookingWithoutRewritingHistory() throws Exception {
+  void upgradesAnExistingV4BookingThroughAccountingWithoutRewritingHistory() throws Exception {
     Flyway.configure()
         .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
         .target("4")
@@ -99,6 +99,13 @@ class IdempotencyMigrationIT {
             .load();
     assertThat(securityUpgrade.migrate().migrationsExecuted).isEqualTo(3);
     assertThat(securityUpgrade.migrate().migrationsExecuted).isZero();
+    var accountingUpgrade =
+        Flyway.configure()
+            .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
+            .target("15")
+            .load();
+    assertThat(accountingUpgrade.migrate().migrationsExecuted).isEqualTo(4);
+    assertThat(accountingUpgrade.migrate().migrationsExecuted).isZero();
     try (var connection =
             DriverManager.getConnection(
                 postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());

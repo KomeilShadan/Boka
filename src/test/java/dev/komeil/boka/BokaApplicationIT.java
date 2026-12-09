@@ -34,7 +34,7 @@ class BokaApplicationIT extends ApiIntegrationTest {
     assertThat(
             jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class))
-        .isEqualTo(11);
+        .isEqualTo(15);
     assertThatThrownBy(
             () -> jdbc.update("INSERT INTO providers VALUES (gen_random_uuid(), '', true)"))
         .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
@@ -104,17 +104,19 @@ class BokaApplicationIT extends ApiIntegrationTest {
 
   @Test
   void demoPasswordsAreHashedAndReseedingPreservesUsers() {
-    assertThat(users.count()).isEqualTo(3);
+    long before = users.count();
+    assertThat(demoUserCount()).isEqualTo(3);
     var hash = users.findByUsername("admin").orElseThrow().getPasswordHash();
     assertThat(hash).startsWith("$2a$").doesNotContain("integration-admin-password");
     assertThat(encoder.matches("integration-admin-password", hash)).isTrue();
     initializer.run(null);
-    assertThat(users.count()).isEqualTo(3);
+    assertThat(users.count()).isEqualTo(before);
     assertThat(users.findByUsername("admin").orElseThrow().getPasswordHash()).isEqualTo(hash);
   }
 
   @Test
   void demoSeedingPreservesUserInsertedByAConcurrentStartup() throws Exception {
+    long before = users.count();
     var existingHash = users.findByUsername("customer2").orElseThrow().getPasswordHash();
     jdbc.update("DELETE FROM users WHERE username = 'customer2'");
     try (var executor = Executors.newSingleThreadExecutor()) {
@@ -130,12 +132,19 @@ class BokaApplicationIT extends ApiIntegrationTest {
                     return pending;
                   });
       competingStartup.get(10, TimeUnit.SECONDS);
-      assertThat(users.count()).isEqualTo(3);
+      assertThat(users.count()).isEqualTo(before);
+      assertThat(demoUserCount()).isEqualTo(3);
       assertThat(users.findByUsername("customer2").orElseThrow().getPasswordHash())
           .isEqualTo(existingHash);
     } finally {
       initializer.run(null);
     }
+  }
+
+  private long demoUserCount() {
+    return jdbc.queryForObject(
+        "SELECT count(*) FROM users WHERE username IN ('admin', 'customer1', 'customer2')",
+        Long.class);
   }
 
   private void awaitSeedBlockedBy(int blocker) {

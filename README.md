@@ -289,3 +289,9 @@ Use separate migration and runtime database credentials in deployment. Keep the 
 curl -H "Authorization: Bearer $ACCESS_TOKEN" \
   "http://localhost:${APP_PORT:-8080}/api/v1/me/reservations"
 ```
+
+## Accounting foundation
+
+The internal accounting services support bounded minor-unit amounts, separate USD/EUR charts, balanced journals, approved reversals, accounting periods and trial balance. PostgreSQL checks balance and account eligibility at commit. Posted history remains immutable. Unique operation/effect keys prevent duplicate journals.
+
+Finance preparation and approval use separate enabled accounts. Period close waits for in-flight postings and stores final trial-balance evidence. Public finance endpoints, wallets, reports and payment integration remain pending. Runtime and migration database privileges must be separated before production activation.
