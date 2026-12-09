@@ -11,6 +11,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ReservationRepository extends JpaRepository<Reservation, UUID> {
+  @Query(
+      value =
+          """
+      SELECT count(*) FROM reservations r JOIN appointment_slots s ON s.id = r.slot_id
+      WHERE r.customer_id = :customerId AND r.status = 'HELD'
+        AND r.expires_at > :now AND s.starts_at > :now
+      """,
+      nativeQuery = true)
+  long countLiveHolds(@Param("customerId") UUID customerId, @Param("now") Instant now);
+
   @Query("select r.slotId from Reservation r where r.id = :id and r.customerId = :customerId")
   Optional<UUID> findSlotIdByIdAndCustomerId(
       @Param("id") UUID id, @Param("customerId") UUID customerId);

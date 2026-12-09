@@ -55,7 +55,9 @@ class OpenApiConfig {
                             (method, operation) -> {
                               operation.setSummary(method + " " + path);
                               for (String code :
-                                  new String[] {"400", "401", "403", "404", "409", "500", "503"}) {
+                                  new String[] {
+                                    "400", "401", "403", "404", "409", "429", "500", "503"
+                                  }) {
                                 if (code.equals("409")
                                     && method != io.swagger.v3.oas.models.PathItem.HttpMethod.POST)
                                   continue;
@@ -79,6 +81,8 @@ class OpenApiConfig {
                                                   case "409" ->
                                                       "Slot unavailable, state conflict or key reused with another target";
                                                   case "500" -> "Internal operation failure";
+                                                  case "429" ->
+                                                      "Request or active hold limit exceeded";
                                                   default -> "Database operation unavailable";
                                                 })
                                             .content(

@@ -42,9 +42,13 @@ public class ReservationHoldService {
     Objects.requireNonNull(slotId);
     var customer =
         users
-            .findByUsername(customerUsername)
+            .lockByUsername(customerUsername)
             .filter(user -> user.isEnabled() && user.getRole() == Role.CUSTOMER)
             .orElseThrow(() -> new AccessDeniedException("An enabled customer is required"));
+    entities.refresh(customer);
+    if (!customer.isEnabled() || customer.getRole() != Role.CUSTOMER) {
+      throw new AccessDeniedException("An enabled customer is required");
+    }
     var slot =
         slots
             .lockById(slotId)
@@ -65,6 +69,9 @@ public class ReservationHoldService {
       }
       // Release the partial-index entry before Hibernate can schedule a new INSERT.
       reservations.flush();
+    }
+    if (reservations.countLiveHolds(customer.getId(), now) >= 10) {
+      throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Active hold limit exceeded");
     }
     var held =
         Reservation.hold(

@@ -11,6 +11,21 @@ import org.springframework.data.repository.query.Param;
 public interface UserRepository extends JpaRepository<AppUser, UUID> {
   Optional<AppUser> findByUsername(String username);
 
+  @Query(
+      value = "SELECT * FROM users WHERE username = :username FOR NO KEY UPDATE",
+      nativeQuery = true)
+  Optional<AppUser> lockByUsername(@Param("username") String username);
+
+  @Query(
+      value =
+          """
+      SELECT u.* FROM users u JOIN external_identities e ON e.user_id = u.id
+      WHERE e.issuer = :issuer AND e.subject = :subject
+      """,
+      nativeQuery = true)
+  Optional<AppUser> findByExternalIdentity(
+      @Param("issuer") String issuer, @Param("subject") String subject);
+
   @Modifying
   @Query(
       value =

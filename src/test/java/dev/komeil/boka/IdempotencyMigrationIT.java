@@ -92,6 +92,13 @@ class IdempotencyMigrationIT {
             .load();
     assertThat(cancellationUpgrade.migrate().migrationsExecuted).isEqualTo(1);
     assertThat(cancellationUpgrade.migrate().migrationsExecuted).isZero();
+    var securityUpgrade =
+        Flyway.configure()
+            .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
+            .target("11")
+            .load();
+    assertThat(securityUpgrade.migrate().migrationsExecuted).isEqualTo(3);
+    assertThat(securityUpgrade.migrate().migrationsExecuted).isZero();
     try (var connection =
             DriverManager.getConnection(
                 postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());

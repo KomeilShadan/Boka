@@ -1,5 +1,6 @@
 package dev.komeil.boka.config;
 
+import dev.komeil.boka.identity.RequestLimitException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -39,6 +40,26 @@ public class SecurityProblems implements AuthenticationEntryPoint, AccessDeniedH
     write(request, response, HttpStatus.UNAUTHORIZED, "Valid credentials are required");
   }
 
+  public void commenceBearer(
+      HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
+      throws IOException {
+    if (exception instanceof RequestLimitException) {
+      response.setHeader("Retry-After", "60");
+      write(request, response, HttpStatus.TOO_MANY_REQUESTS, "Request limit exceeded");
+      return;
+    }
+    if (exception instanceof AuthenticationServiceException) {
+      write(
+          request,
+          response,
+          HttpStatus.SERVICE_UNAVAILABLE,
+          "Authentication service is unavailable");
+      return;
+    }
+    response.setHeader("WWW-Authenticate", "Bearer");
+    write(request, response, HttpStatus.UNAUTHORIZED, "Valid bearer credentials are required");
+  }
+
   @Override
   public void handle(
       HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception)
@@ -46,7 +67,7 @@ public class SecurityProblems implements AuthenticationEntryPoint, AccessDeniedH
     write(request, response, HttpStatus.FORBIDDEN, "Access to this operation is forbidden");
   }
 
-  private void write(
+  void write(
       HttpServletRequest request, HttpServletResponse response, HttpStatus status, String detail)
       throws IOException {
     var problem = ProblemDetail.forStatusAndDetail(status, detail);

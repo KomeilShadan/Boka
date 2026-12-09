@@ -1,0 +1,7 @@
+management:
+  server:
+    address: 127.0.0.1
+server:
+  forward-headers-strategy: none
+  tomcat:
+    connection-timeout: 5s

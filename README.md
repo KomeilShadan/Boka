@@ -270,3 +270,22 @@ Run `make up`, then open `http://localhost:8080/swagger-ui/index.html`. Use your
 Select **Authorize** and enter the admin credentials from your ignored `.env`. Create a provider and slot with **Try it out**. Replace the example IDs with the returned IDs. Authorize as a customer to create, read, list and cancel reservations. Use a new key for each new request target.
 
 Request schemas include example provider names, timestamps and IDs. Responses describe success and Problem Details errors. The integration suite fetches Swagger assets and executes the documented provider-to-cancellation flow.
+
+## Production identity foundation
+
+The `production` profile accepts signed Bearer JWTs. Configure `BOKA_SECURITY_ISSUER`, `BOKA_SECURITY_AUDIENCE` and `BOKA_SECURITY_JWK_SET_URI`. Keycloak is the reference identity provider. Its realm discovery endpoint supplies the issuer and public-key location.
+
+Provision a local account and an `external_identities` row for its exact issuer and subject before login. Local account roles and enabled state control authorization on each request. Token role claims grant no application permissions. Use HTTPS at the deployment boundary.
+
+Demo profiles cannot run together with production. Swagger remains available through the local/demo workflow. Production deployment, operator provisioning and identity-provider integration still require the remaining security steps.
+
+Production requests are limited to 120 per source address and local account per minute. Requests above the limit return 429 with Retry-After. Bodies above 65536 bytes return 413. Hold creation permits ten live holds per customer. Source addresses come from the direct connection because forwarded headers are disabled.
+
+V10 stores leased payment work. Enqueue joins the business transaction. Claims use separate bounded transactions. Generation and lease checks reject stale results. Ten attempts or 24 hours lead to manual resolution. V11 records reservation transitions and account permission changes in an append-only audit table.
+
+Use separate migration and runtime database credentials in deployment. Keep the runtime role outside table ownership and restrict access to audit records. The migration owner remains a trusted administrative boundary.
+
+```sh
+curl -H "Authorization: Bearer $ACCESS_TOKEN" \
+  "http://localhost:${APP_PORT:-8080}/api/v1/me/reservations"
+```
