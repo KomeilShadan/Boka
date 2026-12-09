@@ -50,7 +50,8 @@ public class SecurityConfig {
               if (environment.matchesProfiles("local", "demo")) {
                 auth.requestMatchers(HttpMethod.POST, "/api/v1/reservations")
                     .hasRole("CUSTOMER")
-                    .requestMatchers(HttpMethod.GET, "/api/v1/reservations/{id}")
+                    .requestMatchers(
+                        HttpMethod.GET, "/api/v1/reservations/{id}", "/api/v1/me/reservations")
                     .hasRole("CUSTOMER");
               }
               auth.anyRequest().denyAll();

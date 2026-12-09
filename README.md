@@ -230,3 +230,21 @@ curl -si --user "customer1:$DEMO_CUSTOMER1_PASSWORD" \
 `200 OK` returns the committed reservation status and timestamps. An overdue hold can still show `HELD` until cleanup commits `EXPIRED`. The deadline still governs confirmation.
 
 Try the same ID as `customer2` to get `404`. A missing reservation also returns `404`. An invalid UUID returns `400`. Missing or invalid credentials return `401`. Administrators and customers outside the local and demo profiles receive `403`.
+
+## List your reservations
+
+`GET /api/v1/me/reservations` returns the authenticated customer's history in the local and demo profiles.
+
+```text
+?page=0&size=20
+?page=1&size=20
+```
+
+Pages start at zero and end at 10000. Size defaults to 20 and ranges from 1 to 100. Results include all states, ordered by creation time descending, then ID descending. The response has `items`, `page`, `size`, `totalElements` and `totalPages`.
+
+```sh
+curl -si --user "customer1:$DEMO_CUSTOMER1_PASSWORD" \
+  "http://localhost:${APP_PORT:-8080}/api/v1/me/reservations?page=0&size=20"
+```
+
+Each response uses one database snapshot for content and count. New bookings can shift results between page requests. An overdue hold can still show HELD until cleanup commits EXPIRED. Invalid page parameters return 400, missing credentials return 401, and insufficient role or profile returns 403.

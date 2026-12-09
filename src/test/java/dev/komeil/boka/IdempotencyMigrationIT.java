@@ -62,6 +62,13 @@ class IdempotencyMigrationIT {
             .load();
     assertThat(expiryUpgrade.migrate().migrationsExecuted).isEqualTo(1);
     assertThat(expiryUpgrade.migrate().migrationsExecuted).isZero();
+    var historyUpgrade =
+        Flyway.configure()
+            .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
+            .target("7")
+            .load();
+    assertThat(historyUpgrade.migrate().migrationsExecuted).isEqualTo(1);
+    assertThat(historyUpgrade.migrate().migrationsExecuted).isZero();
     try (var connection =
             DriverManager.getConnection(
                 postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
